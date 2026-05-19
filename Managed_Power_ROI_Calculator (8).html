@@ -1,0 +1,1480 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Managed Power ROI Calculator — Schneider Electric</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --se-green: #1D9E75;
+    --se-dark: #085041;
+    --se-green-light: #E1F5EE;
+    --red: #A32D2D;
+    --red-light: #FCEBEB;
+    --bg: #ffffff;
+    --bg-secondary: #f5f5f5;
+    --bg-tertiary: #f0f0f0;
+    --text: #1a1a1a;
+    --text-muted: #595959;
+    --text-hint: #888780;
+    --border: rgba(0,0,0,0.12);
+    --border-md: rgba(0,0,0,0.22);
+    --radius-md: 8px;
+    --radius-lg: 12px;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #1a1a1a;
+      --bg-secondary: #242424;
+      --bg-tertiary: #2c2c2c;
+      --text: #f0f0f0;
+      --text-muted: #aaaaaa;
+      --text-hint: #777777;
+      --border: rgba(255,255,255,0.12);
+      --border-md: rgba(255,255,255,0.22);
+      --se-green-light: #04342C;
+      --red-light: #501313;
+    }
+  }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background: var(--bg-tertiary);
+    color: var(--text);
+    min-height: 100vh;
+    padding: 0;
+  }
+
+  /* ── Header ── */
+  .header {
+    background: #085041;
+    padding: 18px 32px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .header-left { display: flex; flex-direction: column; gap: 3px; }
+  .header-eyebrow { font-size: 10px; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; color: #9FE1CB; }
+  .header h1 { font-size: 26px; font-weight: 700; color: #ffffff; letter-spacing: -0.02em; line-height: 1.1; }
+  .header p  { font-size: 12px; color: rgba(159,225,203,0.8); }
+  .header-brand { font-size: 15px; font-weight: 700; color: #3DCD58; letter-spacing: -0.01em; white-space: nowrap; }
+  .se-badge {
+    background: #1D9E75;
+    color: #ffffff;
+    font-size: 11px;
+    font-weight: 600;
+    padding: 5px 14px;
+    border-radius: 999px;
+    letter-spacing: 0.02em;
+  }
+
+  /* ── Layout ── */
+  .page { max-width: 900px; margin: 0 auto; padding: 24px 20px 48px; }
+
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  @media (max-width: 640px) { .two-col { grid-template-columns: 1fr; } }
+
+  /* ── Cards ── */
+  .card {
+    background: var(--bg);
+    border: 0.5px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 18px 20px;
+    margin-bottom: 14px;
+  }
+  .card-title {
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.09em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    margin-bottom: 14px;
+  }
+  .divider { border: none; border-top: 0.5px solid var(--border); margin: 14px 0; }
+
+  /* ── Fields ── */
+  .input-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+    gap: 12px;
+    align-items: end;
+  }
+  .field { display: flex; flex-direction: column; gap: 5px; }
+  .field label {
+    font-size: 12px;
+    color: var(--text-muted);
+    min-height: 32px;
+    display: flex;
+    align-items: flex-end;
+    gap: 4px;
+  }
+  .field input[type=number], .field input[type=text], .field select {
+    width: 100%;
+    height: 36px;
+    padding: 0 10px;
+    font-size: 14px;
+    font-weight: 500;
+    border: 0.5px solid var(--border-md);
+    border-radius: var(--radius-md);
+    background: var(--bg-secondary);
+    color: var(--text);
+    box-sizing: border-box;
+    transition: outline 0.15s;
+  }
+  .field input:focus, .field select:focus { outline: 2px solid var(--se-green); outline-offset: 1px; border-color: transparent; }
+  .field-note { font-size: 11px; color: var(--text-hint); margin-top: 1px; }
+
+  /* ── Sub-section label ── */
+  .sub-section-label {
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.07em;
+    color: var(--text-muted);
+    margin-bottom: 12px;
+  }
+
+  /* ── Input with $ / % addon ── */
+  .input-addon {
+    display: flex;
+    align-items: stretch;
+    height: 36px;
+    border: 0.5px solid var(--border-md);
+    border-radius: var(--radius-md);
+    overflow: hidden;
+    background: var(--bg-secondary);
+  }
+  .input-addon input[type=number]:focus {
+    outline: none;
+  }
+  .input-addon:focus-within {
+    outline: 2px solid var(--se-green);
+    outline-offset: 1px;
+    border-color: transparent;
+  }
+  .addon-prefix,
+  .addon-suffix {
+    display: flex;
+    align-items: center;
+    padding: 0 9px;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text-muted);
+    background: var(--bg-tertiary);
+    border-right: 0.5px solid var(--border-md);
+    white-space: nowrap;
+    user-select: none;
+    flex-shrink: 0;
+    height: 36px;
+    box-sizing: border-box;
+  }
+  .addon-suffix {
+    border-right: none;
+    border-left: 0.5px solid var(--border-md);
+  }
+  .input-addon input[type=number] {
+    flex: 1;
+    height: 36px;
+    padding: 0 8px;
+    font-size: 14px;
+    font-weight: 500;
+    border: none;
+    background: transparent;
+    color: var(--text);
+    min-width: 0;
+    box-sizing: border-box;
+    line-height: 36px;
+  }
+
+  /* ── Tooltips ── */
+  .field label { display: flex; align-items: center; gap: 5px; }
+  .tip {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 14px; height: 14px;
+    border-radius: 50%;
+    background: var(--bg-tertiary);
+    border: 0.5px solid var(--border-md);
+    color: var(--text-hint);
+    font-size: 9px;
+    font-weight: 700;
+    cursor: default;
+    position: relative;
+    flex-shrink: 0;
+    line-height: 1;
+    font-style: normal;
+  }
+  .tip:hover { background: var(--se-green); border-color: var(--se-green); color: #fff; }
+  .tip .tip-box {
+    display: none;
+    position: absolute;
+    bottom: calc(100% + 7px);
+    left: 50%;
+    transform: translateX(-50%);
+    background: #1a1a1a;
+    color: #f0f0f0;
+    font-size: 12px;
+    font-weight: 400;
+    line-height: 1.5;
+    padding: 9px 12px;
+    border-radius: 7px;
+    width: 220px;
+    z-index: 999;
+    pointer-events: none;
+    text-align: left;
+    white-space: normal;
+    box-shadow: 0 4px 16px rgba(0,0,0,0.22);
+  }
+  .tip .tip-box::after {
+    content: '';
+    position: absolute;
+    top: 100%; left: 50%;
+    transform: translateX(-50%);
+    border: 6px solid transparent;
+    border-top-color: #1a1a1a;
+  }
+  .tip:hover .tip-box { display: block; }
+
+  /* ── Age mix ── */
+  .age-grid {
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    gap: 6px;
+    margin-top: 4px;
+  }
+  .age-field { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+  .age-field label { font-size: 11px; color: var(--text-muted); }
+  .age-field input {
+    width: 100%; height: 34px; text-align: center;
+    font-size: 13px; font-weight: 500;
+    border: 0.5px solid var(--border-md);
+    border-radius: var(--radius-md);
+    background: var(--bg-secondary);
+    color: var(--text);
+  }
+  .age-field input:focus { outline: 2px solid var(--se-green); outline-offset: 1px; border-color: transparent; }
+  .age-sum { font-size: 11px; margin-top: 7px; color: var(--text-hint); }
+  .age-sum.invalid { color: var(--red); font-weight: 600; }
+
+  /* ── Results ── */
+  .results-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+    gap: 10px;
+    margin-bottom: 18px;
+  }
+  .metric {
+    background: var(--bg-secondary);
+    border-radius: var(--radius-md);
+    padding: 14px 12px;
+    display: flex; flex-direction: column; gap: 4px;
+  }
+  .metric .m-label { font-size: 11px; color: var(--text-muted); line-height: 1.3; }
+  .metric .m-val  { font-size: 22px; font-weight: 600; color: var(--text); line-height: 1.1; }
+  .metric.green .m-val { color: var(--se-green); }
+  .metric.red   .m-val { color: var(--red); }
+
+  /* ── Cost breakdown ── */
+  .breakdown-grid { display: grid; grid-template-columns: repeat(3,1fr); gap: 10px; }
+  .breakdown-cell {
+    background: var(--bg-secondary); border-radius: var(--radius-md); padding: 12px;
+  }
+  .breakdown-cell .b-label { font-size: 11px; color: var(--text-muted); margin-bottom: 3px; }
+  .breakdown-cell .b-val   { font-size: 15px; font-weight: 600; color: var(--red); }
+
+  /* ── Bar chart ── */
+
+  /* ── Term selector buttons ── */
+  .term-btn {
+    background: transparent;
+    border: none;
+    padding: 6px 14px;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--text-muted);
+    cursor: pointer;
+    border-right: 0.5px solid var(--border-md);
+    transition: background 0.12s, color 0.12s;
+  }
+  .term-btn:last-child { border-right: none; }
+  .term-btn:hover { background: var(--bg-secondary); color: var(--text); }
+  .term-btn.active { background: #085041; color: #ffffff; font-weight: 600; }
+
+  /* ── Versus layout ── */
+  .versus-wrap {
+    display: grid;
+    grid-template-columns: 1fr 40px 1fr;
+    gap: 0;
+    align-items: start;
+    margin-bottom: 4px;
+  }
+  @media (max-width: 640px) {
+    .versus-wrap { grid-template-columns: 1fr; }
+    .vs-arrow { display: none; }
+  }
+
+  .vs-col { display: flex; flex-direction: column; gap: 0; }
+
+  .vs-col-header {
+    padding: 16px 16px 14px;
+    border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+  }
+  .vs-self .vs-col-header { background: #FEF2F2; border: 1px solid #FECACA; border-bottom: none; }
+  .vs-pm   .vs-col-header { background: #E1F5EE; border: 1px solid #9FE1CB; border-bottom: none; }
+
+  .vs-badge {
+    display: inline-block;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    padding: 3px 10px;
+    border-radius: 999px;
+    margin-bottom: 10px;
+  }
+  .vs-badge-self { background: #FECACA; color: #7F1D1D; }
+  .vs-badge-pm   { background: #9FE1CB; color: #04342C; }
+
+  .vs-headline { font-size: 32px; font-weight: 700; line-height: 1; margin-bottom: 4px; color: var(--text); }
+  .vs-self .vs-headline { color: #A32D2D; }
+  .green-text { color: #085041 !important; }
+  .vs-subhead { font-size: 12px; color: var(--text-muted); }
+
+  .vs-rows {
+    border-left: 1px solid #FECACA;
+    border-right: 1px solid #FECACA;
+    background: var(--bg);
+  }
+  .vs-pm .vs-rows { border-color: #9FE1CB; }
+
+  .vs-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 9px 16px;
+    border-bottom: 0.5px solid var(--border);
+    gap: 8px;
+  }
+  .vs-row-label { font-size: 12px; color: var(--text-muted); }
+  .vs-row-val   { font-size: 13px; font-weight: 600; flex-shrink: 0; }
+  .self-val { color: #A32D2D; }
+  .pm-val   { color: #085041; }
+
+  .vs-row-total {
+    background: var(--bg-secondary);
+    border-bottom: none;
+  }
+  .vs-row-total .vs-row-label { font-weight: 600; color: var(--text); }
+  .vs-row-total .vs-row-val   { font-size: 15px; }
+
+  .vs-pain, .vs-wins {
+    padding: 14px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    border-left: 1px solid #FECACA;
+    border-right: 1px solid #FECACA;
+    border-bottom: 1px solid #FECACA;
+    border-radius: 0 0 var(--radius-lg) var(--radius-lg);
+    background: var(--bg);
+  }
+  .vs-wins {
+    border-color: #9FE1CB;
+    border-radius: 0;
+  }
+  .vs-pain-item { font-size: 12px; color: #A32D2D; }
+  .vs-win-item  { font-size: 12px; color: #085041; }
+
+  .vs-savings-box {
+    margin-top: 0;
+    background: #085041;
+    border: 1px solid #085041;
+    border-radius: 0 0 var(--radius-lg) var(--radius-lg);
+    padding: 16px;
+    text-align: center;
+  }
+  .vs-savings-label { font-size: 11px; font-weight: 600; letter-spacing: 0.07em; text-transform: uppercase; color: #9FE1CB; margin-bottom: 4px; }
+  .vs-savings-val   { font-size: 36px; font-weight: 700; color: #ffffff; line-height: 1; margin-bottom: 4px; }
+  .vs-savings-sub   { font-size: 12px; color: #9FE1CB; }
+
+  .vs-arrow {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding-top: 60px;
+  }
+  .vs-arrow-inner {
+    width: 32px; height: 32px;
+    background: var(--bg-secondary);
+    border: 0.5px solid var(--border-md);
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 11px; font-weight: 700; color: var(--text-muted);
+  }
+
+  /* ── Print ── */
+  @media print {
+    body { background: white; }
+    .header { background: #085041 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    .vs-self .vs-col-header, .vs-pm .vs-col-header,
+    .vs-savings-box { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    .no-print { display: none; }
+  }
+
+  /* ── Sliders ── */
+  .slider-field { display: flex; flex-direction: column; gap: 6px; }
+  .slider-field label {
+    font-size: 12px;
+    color: var(--text-muted);
+    min-height: 32px;
+    display: flex;
+    align-items: flex-end;
+    gap: 4px;
+  }
+  .slider-wrap {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+  .slider-value-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .slider-value-display {
+    display: flex;
+    align-items: center;
+    height: 36px;
+    min-width: 96px;
+    padding: 0 10px;
+    font-size: 14px;
+    font-weight: 500;
+    border: 0.5px solid var(--border-md);
+    border-radius: var(--radius-md);
+    background: var(--bg-secondary);
+    color: var(--text);
+    white-space: nowrap;
+    box-sizing: border-box;
+  }
+  input[type=range] {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 100%;
+    height: 4px;
+    border-radius: 2px;
+    background: var(--bg-tertiary);
+    outline: none;
+    cursor: pointer;
+    border: none;
+    padding: 0;
+  }
+  input[type=range]::-webkit-slider-runnable-track {
+    height: 4px;
+    border-radius: 2px;
+    background: linear-gradient(to right, var(--se-green) 0%, var(--se-green) var(--pct, 50%), var(--bg-tertiary) var(--pct, 50%));
+  }
+  input[type=range]::-moz-range-track {
+    height: 4px;
+    border-radius: 2px;
+    background: var(--bg-tertiary);
+  }
+  input[type=range]::-moz-range-progress {
+    height: 4px;
+    background: var(--se-green);
+    border-radius: 2px;
+  }
+  input[type=range]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: var(--se-green);
+    border: 2px solid var(--bg);
+    box-shadow: 0 1px 4px rgba(0,0,0,0.18);
+    margin-top: -6px;
+    cursor: pointer;
+  }
+  input[type=range]::-moz-range-thumb {
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: var(--se-green);
+    border: 2px solid var(--bg);
+    box-shadow: 0 1px 4px rgba(0,0,0,0.18);
+    cursor: pointer;
+  }
+  input[type=range]:focus::-webkit-slider-thumb {
+    box-shadow: 0 0 0 3px rgba(29,158,117,0.25);
+  }
+
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-left">
+    <div class="header-eyebrow">Schneider Electric &nbsp;·&nbsp; Managed Power</div>
+    <h1>ROI Calculator</h1>
+    <p>Self-Managed vs. Partner-Managed &mdash; edge UPS fleet cost analysis</p>
+  </div>
+<div class="header-brand">Schneider Electric</div>
+</div>
+
+<div class="page">
+
+  <!-- Customer -->
+  <div class="card">
+    <div class="field" style="max-width:380px">
+      <label>Customer name</label>
+      <input type="text" id="customer" placeholder="Customer name">
+    </div>
+  </div>
+
+  <!-- Fleet -->
+  <div class="card">
+    <div class="card-title">UPS fleet</div>
+    <div class="input-grid">
+      <div class="field">
+        <label># of sites <i class="tip">?<span class="tip-box">Total number of physical locations where UPS devices are deployed.</span></i></label>
+        <input type="number" id="sites" value="1" min="1">
+      </div>
+      <div class="field">
+        <label>Total UPS devices <i class="tip">?<span class="tip-box">Total number of UPS units across all sites. Per-site average is calculated automatically by dividing by the number of sites.</span></i></label>
+        <input type="number" id="ups_per_site" value="50" min="1">
+      </div>
+      <div class="field">
+        <label>Avg UPS size (W) <i class="tip">?<span class="tip-box">Select the most common UPS model size across your fleet. Options match APC by Schneider Electric SmartUPS product line. Affects M&D pricing and alarm frequency estimates.</span></i></label>
+        <select id="ups_size">
+          <option value="1500">1,500 W — SmartUPS 1500</option>
+          <option value="2200" selected>2,200 W — SmartUPS 2200</option>
+          <option value="3000">3,000 W — SmartUPS 3000</option>
+          <option value="5000">5,000 W — SmartUPS 5000</option>
+          <option value="8000">8,000 W — SmartUPS 8000</option>
+          <option value="10000">10,000 W — SmartUPS 10000</option>
+        </select>
+      </div>
+    </div>
+    <div class="divider"></div>
+    <div class="card-title" style="margin-bottom:10px">Age mix — must equal 100%</div>
+    <div class="age-grid">
+      <div class="age-field"><label>1 year <i class="tip">?<span class="tip-box">% of fleet that is 1 year old. Newer devices generate fewer alarms and require fewer truck rolls.</span></i></label><input type="number" id="age1" value="20" min="0" max="100" step="10"></div>
+      <div class="age-field"><label>2 year <i class="tip">?<span class="tip-box">% of fleet that is 2 years old. Alarm frequency begins to increase.</span></i></label><input type="number" id="age2" value="20" min="0" max="100" step="10"></div>
+      <div class="age-field"><label>3 year <i class="tip">?<span class="tip-box">% of fleet that is 3 years old. Moderate alarm rates; approaching the threshold for higher M&D pricing.</span></i></label><input type="number" id="age3" value="20" min="0" max="100" step="10"></div>
+      <div class="age-field"><label>4 year <i class="tip">?<span class="tip-box">% of fleet that is 4 years old. M&D rate increases to 40% of UPS price — battery replacement typically required.</span></i></label><input type="number" id="age4" value="20" min="0" max="100" step="10"></div>
+      <div class="age-field"><label>5 year <i class="tip">?<span class="tip-box">% of fleet that is 5 years old. Higher alarm frequency and truck roll probability.</span></i></label><input type="number" id="age5" value="10" min="0" max="100" step="10"></div>
+      <div class="age-field"><label>Over 5 years <i class="tip">?<span class="tip-box">% of fleet that is over 5 years old. Highest alarm and failure risk. These units are the strongest ROI driver for switching to Partner-Managed.</span></i></label><input type="number" id="age6" value="10" min="0" max="100" step="10"></div>
+    </div>
+    <p class="age-sum" id="age-sum-msg">Total: 100% ✓</p>
+  </div>
+
+  <!-- Staff & Costs -->
+  <div class="card">
+    <div class="card-title">Staff &amp; incident costs</div>
+
+    <p class="sub-section-label">Staff</p>
+    <div class="input-grid">
+
+      <div class="slider-field">
+        <label>Number of staff managing fleet <i class="tip">?<span class="tip-box">Number of IT or facilities staff who spend any portion of their time managing the UPS fleet — monitoring alarms, coordinating repairs, and handling incidents.</span></i></label>
+        <div class="slider-wrap">
+          <input type="range" id="staff" min="1" max="50" step="1" value="5"
+            oninput="updateSlider(this,'staff_display','','',''  ,false)">
+          <div class="slider-value-row">
+            <div class="slider-value-display" id="staff_display">5</div>
+            <span style="font-size:11px;color:var(--text-hint);">people</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="slider-field">
+        <label>Staff time allocated to fleet management <i class="tip">?<span class="tip-box">Estimated percentage of each staff member's work time spent on UPS-related tasks. e.g. 20% means each person spends roughly 1 day per week on fleet management.</span></i></label>
+        <div class="slider-wrap">
+          <input type="range" id="pct_time" min="1" max="100" step="1" value="20"
+            oninput="updateSlider(this,'pct_time_display','','%','',false)">
+          <div class="slider-value-row">
+            <div class="slider-value-display" id="pct_time_display">20%</div>
+            <span style="font-size:11px;color:var(--text-hint);">of their time</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="slider-field">
+        <label>Average annual staff member cost <i class="tip">?<span class="tip-box">Fully-loaded annual cost per employee — salary, benefits, and overhead. Used to calculate the cost of staff time spent on fleet management.</span></i></label>
+        <div class="slider-wrap">
+          <input type="range" id="staff_cost" min="40000" max="300000" step="5000" value="100000"
+            oninput="updateSlider(this,'staff_cost_display','$','','',true)">
+          <div class="slider-value-row">
+            <div class="slider-value-display" id="staff_cost_display">$100,000</div>
+            <span style="font-size:11px;color:var(--text-hint);">per person / yr</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="slider-field">
+        <label>Technician &amp; travel cost <i class="tip">?<span class="tip-box">Average fully-loaded cost per on-site technician visit — travel, labor, and parts. Applied whenever an alarm cannot be resolved remotely.</span></i></label>
+        <div class="slider-wrap">
+          <input type="range" id="truck_cost" min="250" max="5000" step="50" value="1200"
+            oninput="updateSlider(this,'truck_cost_display','$','','',true)">
+          <div class="slider-value-row">
+            <div class="slider-value-display" id="truck_cost_display">$1,200</div>
+            <span style="font-size:11px;color:var(--text-hint);">per incident</span>
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+    <div class="divider"></div>
+
+    <p class="sub-section-label">Downtime</p>
+    <div class="input-grid">
+
+      <div class="slider-field">
+        <label>% of failures resulting in downtime <i class="tip">?<span class="tip-box">Percentage of on-site truck roll incidents that result in an actual power outage or dropped load. Applies to the truck rolls generated by your fleet's alarm activity.</span></i></label>
+        <div class="slider-wrap">
+          <input type="range" id="dt_incidents" min="0" max="100" step="5" value="50"
+            oninput="updateSlider(this,'dt_incidents_display','','%','',false)">
+          <div class="slider-value-row">
+            <div class="slider-value-display" id="dt_incidents_display">50%</div>
+            <span style="font-size:11px;color:var(--text-hint);">of failures causing downtime</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="slider-field">
+        <label>Average duration per downtime event <i class="tip">?<span class="tip-box">Average length of a downtime event from failure to full service restoration. Longer events multiply your cost of downtime significantly.</span></i></label>
+        <div class="slider-wrap">
+          <input type="range" id="dt_min" min="5" max="480" step="5" value="45"
+            oninput="updateSlider(this,'dt_min_display','','','',false)">
+          <div class="slider-value-row">
+            <div class="slider-value-display" id="dt_min_display">45</div>
+            <span style="font-size:11px;color:var(--text-hint);">minutes</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="slider-field">
+        <label>Cost of downtime per minute <i class="tip">?<span class="tip-box">Business cost per minute of unplanned downtime — includes lost productivity, revenue impact, SLA penalties, and recovery costs.</span></i></label>
+        <div class="slider-wrap">
+          <input type="range" id="dt_cost_min" min="1" max="500" step="1" value="50"
+            oninput="updateSlider(this,'dt_cost_min_display','$','','',false)">
+          <div class="slider-value-row">
+            <div class="slider-value-display" id="dt_cost_min_display">$50</div>
+            <span style="font-size:11px;color:var(--text-hint);">per minute</span>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- hidden inputs to keep JS calc working — not shown to user -->
+  <input type="hidden" id="labor_rate" value="33">
+  <input type="hidden" id="diag_min" value="30">
+  <input type="hidden" id="pct_trained" value="100">
+
+  <!-- M&D rates hidden — hardcoded constants in JS (13% yrs 1-3, 40% yrs 4-6) -->
+
+  <!-- Partner quote -->
+  <div class="card" style="border:1.5px solid #1D9E75;">
+    <div class="card-title" style="color:#085041;">Partner quote — to customer</div>
+    <p style="font-size:12px; color:var(--text-muted); margin-bottom:14px;">Managed Power Quote to the Customer</p>
+    <div class="input-grid">
+      <div class="field">
+        <label>Contract term <i class="tip">?<span class="tip-box">The length of the partner's proposed service agreement. This drives the annual cost and is synced with the chart term selector.</span></i></label>
+        <select id="quote_term" onchange="syncTermFromQuote()">
+          <option value="1">1 year</option>
+          <option value="3" selected>3 years</option>
+          <option value="5">5 years</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Total contract value ($) <i class="tip">?<span class="tip-box">The full quote total from the partner for the entire contract term. The annual and monthly costs are calculated automatically by dividing by the term.</span></i></label>
+        <input type="number" id="quote_tcv" placeholder="e.g. 519152" min="0">
+      </div>
+      <div class="field">
+        <label>Annual cost</label>
+        <div style="height:36px; display:flex; align-items:center; padding:0 10px; background:var(--bg-secondary); border:0.5px solid var(--border-md); border-radius:var(--radius-md); font-size:14px; font-weight:600; color:#085041;" id="quote_annual_display">—</div>
+      </div>
+      <div class="field">
+        <label>Cost per UPS / month</label>
+        <div style="height:36px; display:flex; align-items:center; padding:0 10px; background:var(--bg-secondary); border:0.5px solid var(--border-md); border-radius:var(--radius-md); font-size:14px; font-weight:600; color:#085041;" id="quote_per_ups_display">—</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Results -->
+  <div class="card">
+    <div class="card-title" id="results-title">Results</div>
+
+    <!-- Top KPI strip -->
+    <div class="results-grid">
+      <div class="metric red">
+        <span class="m-label">Self-managed cost / yr</span>
+        <span class="m-val" id="r-self-yr">—</span>
+      </div>
+      <div class="metric green">
+        <span class="m-label">Partner-Managed cost / yr</span>
+        <span class="m-val" id="r-md-yr">—</span>
+      </div>
+      <div class="metric green">
+        <span class="m-label">Annual savings</span>
+        <span class="m-val" id="r-save-yr">—</span>
+      </div>
+      <div class="metric green">
+        <span class="m-label">3-year savings</span>
+        <span class="m-val" id="r-save-3yr">—</span>
+      </div>
+      <div class="metric green">
+        <span class="m-label">Cost per UPS / month</span>
+        <span class="m-val" id="r-per-ups">—</span>
+      </div>
+      <div class="metric green">
+        <span class="m-label">Savings %</span>
+        <span class="m-val" id="r-pct">—</span>
+      </div>
+    </div>
+
+    <div class="divider"></div>
+
+    <!-- ── Side-by-side conclusion ── -->
+    <div class="card-title" style="margin-bottom:14px">Self-Managed vs. Partner-Managed</div>
+
+    <div class="versus-wrap">
+
+      <!-- Self-Managed column -->
+      <div class="vs-col vs-self">
+        <div class="vs-col-header">
+          <span class="vs-badge vs-badge-self">Self-Managed</span>
+          <div class="vs-headline" id="vs-self-headline">—</div>
+          <div class="vs-subhead">per year, on average</div>
+        </div>
+        <div class="vs-rows">
+          <div class="vs-row">
+            <span class="vs-row-label">Staff time &amp; allocation</span>
+            <span class="vs-row-val self-val" id="vs-staff">—</span>
+          </div>
+          <div class="vs-row">
+            <span class="vs-row-label">Reactive truck rolls &amp; parts</span>
+            <span class="vs-row-val self-val" id="vs-truck">—</span>
+          </div>
+          <div class="vs-row">
+            <span class="vs-row-label">Unplanned downtime losses</span>
+            <span class="vs-row-val self-val" id="vs-dt">—</span>
+          </div>
+          <div class="vs-row vs-row-total">
+            <span class="vs-row-label">Total annual cost</span>
+            <span class="vs-row-val self-val" id="vs-self-total">—</span>
+          </div>
+        </div>
+        <div class="vs-pain">
+          <div class="vs-pain-item">❌ &nbsp;Reactive — you find out when it fails</div>
+          <div class="vs-pain-item">❌ &nbsp;Staff time diverted from core IT</div>
+          <div class="vs-pain-item">❌ &nbsp;No visibility into fleet health</div>
+          <div class="vs-pain-item">❌ &nbsp;Aging assets increase failure risk</div>
+        </div>
+      </div>
+
+      <!-- Divider arrow -->
+      <div class="vs-arrow">
+        <div class="vs-arrow-inner">vs</div>
+      </div>
+
+      <!-- Partner-Managed column -->
+      <div class="vs-col vs-pm">
+        <div class="vs-col-header">
+          <span class="vs-badge vs-badge-pm">Partner-Managed</span>
+          <div class="vs-headline green-text" id="vs-pm-headline">—</div>
+          <div class="vs-subhead">per year, fully covered</div>
+        </div>
+        <div class="vs-rows">
+          <div class="vs-row">
+            <span class="vs-row-label">24/7 monitoring &amp; remote resolution</span>
+            <span class="vs-row-val pm-val">Included</span>
+          </div>
+          <div class="vs-row">
+            <span class="vs-row-label">Next-business-day dispatch</span>
+            <span class="vs-row-val pm-val">Included</span>
+          </div>
+          <div class="vs-row">
+            <span class="vs-row-label">Predictive battery &amp; UPS replacement</span>
+            <span class="vs-row-val pm-val">Included</span>
+          </div>
+          <div class="vs-row">
+            <span class="vs-row-label">Health assessment reports</span>
+            <span class="vs-row-val pm-val">Included</span>
+          </div>
+          <div class="vs-row">
+            <span class="vs-row-label">Proactive lifecycle management</span>
+            <span class="vs-row-val pm-val">Included</span>
+          </div>
+          <div class="vs-row">
+            <span class="vs-row-label">Security &amp; vulnerability reports</span>
+            <span class="vs-row-val pm-val">Included</span>
+          </div>
+          <div class="vs-row">
+            <span class="vs-row-label">Single point of accountability</span>
+            <span class="vs-row-val pm-val">Included</span>
+          </div>
+          <div class="vs-row">
+            <span class="vs-row-label">Budgeting clarity</span>
+            <span class="vs-row-val pm-val">Included</span>
+          </div>
+          <div class="vs-row vs-row-total">
+            <span class="vs-row-label">Total annual cost</span>
+            <span class="vs-row-val pm-val" id="vs-pm-total">—</span>
+          </div>
+        </div>
+        <div class="vs-wins">
+          <div class="vs-win-item">✓ &nbsp;Proactive — issues caught before failure</div>
+          <div class="vs-win-item">✓ &nbsp;Staff freed to focus on core IT</div>
+          <div class="vs-win-item">✓ &nbsp;Full fleet visibility, always</div>
+          <div class="vs-win-item">✓ &nbsp;Predictable OPEX, no surprise costs</div>
+        </div>
+
+        <!-- Savings callout -->
+        <div class="vs-savings-box">
+          <div class="vs-savings-label">You save</div>
+          <div class="vs-savings-val" id="vs-save-big">—</div>
+          <div class="vs-savings-sub" id="vs-save-sub">per year &nbsp;·&nbsp; <span id="vs-per-ups-2">—</span> per UPS per month</div>
+        </div>
+      </div>
+
+    </div><!-- /versus-wrap -->
+
+    <div class="divider"></div>
+    <!-- disclaimer moved to PDF footer only -->
+  </div>
+
+  <!-- Contract term comparison chart -->
+  <div class="card" style="margin-top:0;">
+
+    <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:16px; flex-wrap:wrap; gap:10px;">
+      <div>
+        <div class="card-title" style="margin-bottom:2px;">Total cost over contract term</div>
+        <p style="font-size:12px; color:var(--text-muted);">Self-managed vs. Partner-Managed cumulative spend</p>
+      </div>
+      <div style="display:flex; gap:8px; align-items:center;">
+        <span style="font-size:12px; color:var(--text-muted);">Contract term:</span>
+        <div style="display:flex; border:0.5px solid var(--border-md); border-radius:8px; overflow:hidden;">
+          <button class="term-btn" data-term="1" onclick="setTerm(1,this)">1 year</button>
+          <button class="term-btn active" data-term="3" onclick="setTerm(3,this)">3 years</button>
+          <button class="term-btn" data-term="5" onclick="setTerm(5,this)">5 years</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Chart -->
+    <div style="position:relative; height:260px;">
+      <canvas id="term-chart"></canvas>
+    </div>
+
+    <!-- Savings callout under chart -->
+    <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:10px; margin-top:14px;">
+      <div style="background:var(--bg-secondary); border-radius:var(--radius-md); padding:12px;">
+        <div style="font-size:11px; color:var(--text-muted); margin-bottom:3px;">Self-managed total</div>
+        <div style="font-size:18px; font-weight:700; color:#A32D2D;" id="chart-self-total">—</div>
+      </div>
+      <div style="background:var(--bg-secondary); border-radius:var(--radius-md); padding:12px;">
+        <div style="font-size:11px; color:var(--text-muted); margin-bottom:3px;">Partner-Managed total</div>
+        <div style="font-size:18px; font-weight:700; color:#085041;" id="chart-pm-total">—</div>
+      </div>
+      <div style="background:#E1F5EE; border-radius:var(--radius-md); padding:12px;">
+        <div style="font-size:11px; color:#0F6E56; margin-bottom:3px;">Total savings over term</div>
+        <div style="font-size:18px; font-weight:700; color:#085041;" id="chart-savings-total">—</div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Export button -->
+  <div style="display:flex; justify-content:flex-end; margin-top:4px;">
+    <button id="export-btn" onclick="exportPDF()" style="
+      display:flex; align-items:center; gap:8px;
+      background:#085041; color:#ffffff;
+      border:none; border-radius:8px;
+      padding:12px 24px; font-size:14px; font-weight:600;
+      cursor:pointer; letter-spacing:0.01em;
+      transition:background 0.15s;
+    " onmouseover="this.style.background='#1D9E75'" onmouseout="this.style.background='#085041'">
+      <svg width="16" height="16" viewBox="0 0 16 16" fill="none" style="flex-shrink:0">
+        <path d="M8 1v9M5 7l3 3 3-3M2 11v1a2 2 0 002 2h8a2 2 0 002-2v-1" stroke="#9FE1CB" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+      Export PDF Report
+    </button>
+  </div>
+
+</div><!-- /page -->
+
+<script>
+const $ = id => document.getElementById(id);
+const fmt  = n => '$' + Math.round(n).toLocaleString();
+const fmtK = n => {
+  const abs = Math.abs(n);
+  if (abs >= 1000000) return (n < 0 ? '-' : '') + '$' + (abs/1000000).toFixed(1) + 'M';
+  if (abs >= 1000)    return (n < 0 ? '-' : '') + '$' + Math.round(abs/1000) + 'K';
+  return fmt(n);
+};
+
+const UPS_PRICE      = 7831.42;
+const ALARMS_PER_UPS = [2, 4, 5, 6, 7, 8];
+const TRUCK_PCT      = [0, 0.01, 0.02, 0.02, 0.03, 0.03];
+
+const v = id => parseFloat($(id).value) || 0;
+
+
+function updateSlider(el, displayId, prefix, suffix, sep, comma) {
+  const val = parseFloat(el.value);
+  const display = document.getElementById(displayId);
+  if (display) {
+    const formatted = comma ? val.toLocaleString('en-US') : val;
+    display.textContent = (prefix||'') + formatted + (suffix||'');
+  }
+  // Update track fill (webkit)
+  const min = parseFloat(el.min), max = parseFloat(el.max);
+  const pct = ((val - min) / (max - min)) * 100;
+  el.style.setProperty('--pct', pct + '%');
+  recalc();
+}
+
+// Initialise slider track fills on load
+function initSliders() {
+  document.querySelectorAll('input[type=range]').forEach(el => {
+    const min = parseFloat(el.min), max = parseFloat(el.max), val = parseFloat(el.value);
+    const pct = ((val - min) / (max - min)) * 100;
+    el.style.setProperty('--pct', pct + '%');
+  });
+}
+
+function recalc() {
+  const sites    = v('sites');
+  const totalUPS = v('ups_per_site');
+  const perSite  = sites > 0 ? totalUPS / sites : totalUPS;
+  const ageMix   = [v('age1'),v('age2'),v('age3'),v('age4'),v('age5'),v('age6')].map(x => x/100);
+  const ageSum   = ageMix.reduce((a,b)=>a+b, 0);
+
+  const msg = $('age-sum-msg');
+  msg.textContent = 'Total: ' + Math.round(ageSum*100) + '%' + (Math.abs(ageSum-1) < 0.01 ? ' ✓' : ' — must equal 100%');
+  msg.className = 'age-sum' + (Math.abs(ageSum-1) > 0.01 ? ' invalid' : '');
+
+  const staffCost   = v('staff') * v('staff_cost') * (v('pct_time')/100);
+  const laborRate   = v('labor_rate');           // hidden: 75
+  const truckCost   = v('truck_cost');           // now = full tech & travel cost per incident
+  const diagMin     = v('diag_min');             // hidden: 30
+  const dtPct       = v('dt_incidents') / 100;   // % of truck rolls resulting in downtime
+  const dtMin       = v('dt_min');
+  const dtCostMin   = v('dt_cost_min');
+  const pctTrained  = v('pct_trained') / 100;   // hidden: 100
+  // Age mix = current fleet composition. Sum across buckets (NOT average over years).
+  let totalAlarms = 0, totalRolls = 0, truckTotal = 0, dtCostTotal = 0, diagTotal = 0;
+  const selfCostPerYear = [];  // kept for chart (shows same value per year with current mix)
+
+  for (let y = 0; y < 6; y++) {
+    const nActive = totalUPS * ageMix[y];
+    const alarms  = ALARMS_PER_UPS[y] * nActive;
+    const rolls   = TRUCK_PCT[y] * alarms;
+    totalAlarms  += alarms;
+    totalRolls   += rolls;
+    truckTotal   += rolls * truckCost;
+    dtCostTotal  += rolls * dtPct * dtMin * dtCostMin;
+    diagTotal    += alarms * (diagMin/60) * laborRate * pctTrained;
+  }
+
+  // Self-managed annual cost = staff + diagnose + truck + downtime (all current-year)
+  const selfAvg   = staffCost + diagTotal + truckTotal + dtCostTotal;
+  const truckAvgSum = truckTotal;
+  const dtCostAvg   = dtCostTotal;
+
+  // Populate selfCostPerYear for the chart (flat line — same cost every year with same fleet)
+  for (let y = 0; y < 6; y++) selfCostPerYear.push(selfAvg);
+
+  // ── Partner-Managed figures — driven entirely by partner quote ────────
+  const quoteTCV  = parseFloat($('quote_tcv').value) || 0;
+  const quoteTerm = parseInt($('quote_term').value)  || 3;
+  const quoteHasData = quoteTCV > 0;
+
+  const mdAnnual  = quoteHasData ? quoteTCV / quoteTerm : null;
+  const mdAvg     = mdAnnual;   // alias used by chart
+  const saveYr    = quoteHasData ? selfAvg - mdAnnual : null;
+  const save3yr   = quoteHasData ? saveYr * quoteTerm : null;
+  const savePct   = quoteHasData && selfAvg > 0 ? (saveYr / selfAvg) * 100 : null;
+  const totalUPSv = v('ups_per_site');
+  const perUPS    = quoteHasData && totalUPSv > 0 ? (mdAnnual / 12) / totalUPSv : null;
+
+  // Derived display for quote card
+  $('quote_annual_display').textContent  = quoteHasData ? fmtK(mdAnnual) + ' / yr' : '—';
+  $('quote_per_ups_display').textContent = quoteHasData && perUPS ? '$' + perUPS.toFixed(2) + ' / mo' : '—';
+
+  // ── PM display helper — shows dash when no quote ──────────────────────
+  const pmTxt = (val, prefix) => quoteHasData ? (prefix || '') + fmtK(val) : '—';
+  const pmPct = val => quoteHasData ? (val >= 0 ? '+' : '') + Math.round(val) + '%' : '—';
+
+  const name = $('customer').value.trim();
+  $('results-title').textContent = name ? 'Results — ' + name : 'Results';
+
+  $('r-self-yr').textContent  = fmtK(selfAvg);
+  $('r-md-yr').textContent    = pmTxt(mdAnnual);
+  $('r-save-yr').textContent  = quoteHasData ? (saveYr  >= 0 ? '+' : '') + fmtK(saveYr)  : '—';
+  $('r-save-3yr').textContent = quoteHasData ? (save3yr >= 0 ? '+' : '') + fmtK(save3yr) : '—';
+  $('r-per-ups').textContent  = quoteHasData ? '$' + perUPS.toFixed(2) + '/mo' : '—';
+  $('r-pct').textContent      = pmPct(savePct);
+
+  // Versus section
+  $('vs-self-headline').textContent = fmtK(selfAvg);
+  $('vs-pm-headline').textContent   = quoteHasData ? fmtK(mdAnnual) : '—';
+  $('vs-self-total').textContent    = fmtK(selfAvg);
+  $('vs-pm-total').textContent      = quoteHasData ? fmtK(mdAnnual) : '—';
+  $('vs-staff').textContent         = fmtK(staffCost);
+  $('vs-truck').textContent         = fmtK(truckAvgSum);
+  $('vs-dt').textContent            = fmtK(dtCostAvg);
+  $('vs-save-big').textContent      = quoteHasData ? (saveYr >= 0 ? '+' : '') + fmtK(saveYr) : '—';
+  $('vs-save-sub').innerHTML        = quoteHasData
+    ? 'per year &nbsp;·&nbsp; <span>$' + perUPS.toFixed(2) + '</span> per UPS per month'
+    : 'enter a partner quote to see savings';
+
+  // Dim the PM column visually when no quote
+  const pmCol = document.querySelector('.vs-pm');
+  if (pmCol) pmCol.style.opacity = quoteHasData ? '1' : '0.35';
+  const savingsBox = document.querySelector('.vs-savings-box');
+  if (savingsBox) savingsBox.style.opacity = quoteHasData ? '1' : '0.35';
+
+  // Build yearData for chart — spread quote evenly across years
+  const yearData = [];
+  for (let y = 0; y < 6; y++) {
+    yearData.push({ yr: y+1, self: selfCostPerYear[y], md: quoteHasData ? mdAnnual : null });
+  }
+
+  // Store for chart
+  window._calcData = { yearData, selfAvg, mdAvg: quoteHasData ? mdAnnual : null, quoteHasData, quoteTerm };
+  drawChart();
+}
+
+let termYears = 3;
+function syncTermFromQuote() {
+  const qt = parseInt($('quote_term').value) || 3;
+  termYears = qt;
+  // Sync term buttons
+  document.querySelectorAll('.term-btn').forEach(b => {
+    b.classList.toggle('active', parseInt(b.dataset.term) === qt);
+  });
+  recalc();
+}
+
+function setTerm(n, btn) {
+  termYears = n;
+  document.querySelectorAll('.term-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  // Sync quote term dropdown
+  $('quote_term').value = String(n);
+  recalc();
+}
+
+let chartInstance = null;
+function drawChart() {
+  const d = window._calcData;
+  if (!d) return;
+
+  const { yearData, selfAvg, mdAvg, quoteHasData } = d;
+
+  // Build per-year arrays — PM uses quote annual cost spread flat; null if no quote
+  const selfYears = [], mdYears = [];
+  for (let i = 0; i < termYears; i++) {
+    const yr = yearData[i] || { self: selfAvg, md: mdAvg };
+    selfYears.push(Math.round(yr.self));
+    if (quoteHasData) mdYears.push(Math.round(mdAvg));
+  }
+
+  const selfTotal = selfYears.reduce((a,b)=>a+b,0);
+  const mdTotal   = quoteHasData ? mdYears.reduce((a,b)=>a+b,0) : null;
+  const savings   = quoteHasData ? selfTotal - mdTotal : null;
+
+  // Always update the three summary cells — no Chart.js dependency
+  $('chart-self-total').textContent    = fmtK(selfTotal);
+  $('chart-pm-total').textContent      = quoteHasData ? fmtK(mdTotal)   : '—';
+  $('chart-savings-total').textContent = quoteHasData ? (savings >= 0 ? '+' : '') + fmtK(savings) : '—';
+
+  // Chart requires Chart.js — skip if not loaded yet (poll will retry)
+  if (!window.Chart) return;
+
+  const labels = Array.from({length: termYears}, (_, i) => 'Year ' + (i+1));
+  const datasets = [
+    {
+      label: 'Self-managed',
+      data: selfYears,
+      backgroundColor: 'rgba(229,115,115,0.85)',
+      borderColor: '#A32D2D',
+      borderWidth: 1,
+      borderRadius: 4,
+      borderSkipped: false,
+    },
+  ];
+  if (quoteHasData) {
+    datasets.push({
+      label: 'Partner-Managed',
+      data: mdYears,
+      backgroundColor: 'rgba(29,158,117,0.85)',
+      borderColor: '#085041',
+      borderWidth: 1,
+      borderRadius: 4,
+      borderSkipped: false,
+    });
+  }
+  const isDark  = window.matchMedia('(prefers-color-scheme: dark)').matches;
+  const gridColor = isDark ? 'rgba(255,255,255,0.07)' : 'rgba(0,0,0,0.06)';
+  const tickColor = isDark ? '#aaaaaa' : '#888780';
+  const labelFont = { family: '-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif', size: 11 };
+
+  const cfg = {
+    type: 'bar',
+    data: { labels, datasets },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      interaction: { mode: 'index', intersect: false },
+      plugins: {
+        legend: {
+          position: 'top',
+          align: 'end',
+          labels: {
+            usePointStyle: true,
+            pointStyle: 'rect',
+            boxWidth: 10,
+            boxHeight: 10,
+            padding: 16,
+            color: tickColor,
+            font: labelFont,
+          }
+        },
+        tooltip: {
+          backgroundColor: isDark ? '#2c2c2c' : '#1a1a1a',
+          titleColor: '#ffffff',
+          bodyColor: '#cccccc',
+          padding: 10,
+          cornerRadius: 6,
+          callbacks: {
+            label: ctx => ' ' + ctx.dataset.label + ': ' + fmtK(ctx.parsed.y)
+          }
+        }
+      },
+      scales: {
+        x: {
+          grid: { display: false },
+          ticks: { color: tickColor, font: labelFont },
+          border: { color: gridColor }
+        },
+        y: {
+          beginAtZero: true,
+          grid: { color: gridColor, drawTicks: false },
+          border: { display: false, dash: [3,3] },
+          ticks: {
+            color: tickColor,
+            font: labelFont,
+            padding: 8,
+            callback: v => fmtK(v)
+          }
+        }
+      }
+    }
+  };
+
+  if (chartInstance) {
+    // Destroy and recreate if dataset count changed (quote added/removed)
+    if (chartInstance.data.datasets.length !== datasets.length) {
+      chartInstance.destroy();
+      chartInstance = null;
+    }
+  }
+
+  if (chartInstance) {
+    chartInstance.data.labels = labels;
+    chartInstance.data.datasets.forEach((ds, i) => {
+      ds.data = datasets[i].data;
+    });
+    chartInstance.update('active');
+  } else {
+    chartInstance = new window.Chart($('term-chart'), cfg);
+  }
+}
+
+document.querySelectorAll('input[type=number], input[type=text], input[type=range]').forEach(el => el.addEventListener('input', recalc));
+document.querySelectorAll('select').forEach(el => { el.addEventListener('input', recalc); el.addEventListener('change', recalc); });
+initSliders();
+recalc();
+</script>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script>
+// Poll until Chart.js is ready, then draw (handles async CDN load)
+(function waitForChart(attempts) {
+  if (window.Chart && window._calcData) {
+    drawChart();
+  } else if (attempts > 0) {
+    setTimeout(() => waitForChart(attempts - 1), 150);
+  }
+})(20);
+</script>
+
+<script>
+function exportPDF() {
+  const cd = window._calcData;
+  const customer = document.getElementById('customer').value.trim() || 'Customer';
+  const sites    = document.getElementById('sites').value;
+  const totalUPS = document.getElementById('ups_per_site').value;
+  const upsEl    = document.getElementById('ups_size');
+  const upsLabel = upsEl ? upsEl.options[upsEl.selectedIndex].text.split(' — ')[0] : '';
+  const hasQuote = (parseFloat(document.getElementById('quote_tcv').value) || 0) > 0;
+  const gv = id => { const e = document.getElementById(id); return e ? e.textContent.trim() : '—'; };
+  const gd = id => { const e = document.getElementById(id); return e ? e.textContent.trim() : '—'; };
+
+  // Build a clean print window
+  const w = window.open('', '_blank', 'width=900,height=1200');
+  if (!w) { alert('Please allow pop-ups for this page to export PDF.'); return; }
+
+  const selfYr   = gv('r-self-yr');
+  const pmYr     = gv('r-md-yr');
+  const saveYr   = gv('r-save-yr');
+  const savePct  = gv('r-pct');
+  const perUPS   = gv('r-per-ups');
+  const save3yr  = gv('r-save-3yr');
+  const vsStaff  = gv('vs-staff');
+  const vsTruck  = gv('vs-truck');
+  const vsDt     = gv('vs-dt');
+  const selfTotal= gv('vs-self-total');
+  const pmTotal  = gv('vs-pm-total');
+  const saveBig  = gv('vs-save-big');
+  const chartSelfTotal = gv('chart-self-total');
+  const chartPMTotal   = gv('chart-pm-total');
+  const chartSavings   = gv('chart-savings-total');
+
+  const staffDisp  = document.getElementById('staff_display')    ? document.getElementById('staff_display').textContent    : '';
+  const pctDisp    = document.getElementById('pct_time_display') ? document.getElementById('pct_time_display').textContent : '';
+  const costDisp   = document.getElementById('staff_cost_display')  ? document.getElementById('staff_cost_display').textContent  : '';
+  const truckDisp  = document.getElementById('truck_cost_display')  ? document.getElementById('truck_cost_display').textContent  : '';
+  const dtPctDisp  = document.getElementById('dt_incidents_display')? document.getElementById('dt_incidents_display').textContent: '';
+  const dtMinDisp  = document.getElementById('dt_min_display')       ? document.getElementById('dt_min_display').textContent       : '';
+  const dtCostDisp = document.getElementById('dt_cost_min_display')  ? document.getElementById('dt_cost_min_display').textContent  : '';
+
+  const quoteTCV  = parseFloat(document.getElementById('quote_tcv').value) || 0;
+  const quoteTerm = parseInt(document.getElementById('quote_term').value) || 3;
+  const annualPM  = hasQuote ? (quoteTCV / quoteTerm) : 0;
+  const today = new Date().toLocaleDateString('en-US', {year:'numeric',month:'long',day:'numeric'});
+
+  const html = `<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>${customer} — Managed Power ROI</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: Arial, Helvetica, sans-serif; font-size: 11px; color: #1a1a1a; background: #fff; }
+  @page { margin: 14mm; size: A4; }
+  @media print { body { -webkit-print-color-adjust: exact; print-color-adjust: exact; } }
+
+  .header { background: #085041; color: #fff; padding: 14px 18px; margin-bottom: 14px; position: relative; }
+  .header::before { content:''; position:absolute; left:0; top:0; width:5px; height:100%; background:#3DCD58; }
+  .header h1 { font-size: 17px; font-weight: 700; padding-left:8px; }
+  .header p  { font-size: 9px; color: #9FE1CB; padding-left:8px; margin-top:3px; }
+  .header .se { position:absolute; right:18px; top:14px; font-size:11px; font-weight:700; color:#3DCD58; }
+
+  .section-label { font-size: 8px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.07em; color: #595959; margin: 12px 0 5px; }
+  
+  .grid-4 { display: grid; grid-template-columns: repeat(4,1fr); gap: 5px; margin-bottom: 10px; }
+  .grid-3 { display: grid; grid-template-columns: repeat(3,1fr); gap: 5px; margin-bottom: 10px; }
+  .grid-2 { display: grid; grid-template-columns: repeat(2,1fr); gap: 5px; margin-bottom: 10px; }
+  .grid-5 { display: grid; grid-template-columns: repeat(5,1fr); gap: 5px; margin-bottom: 10px; }
+  
+  .kpi { padding: 8px 10px; border-radius: 5px; }
+  .kpi .label { font-size: 8px; color: #595959; margin-bottom: 3px; }
+  .kpi .value { font-size: 17px; font-weight: 700; line-height: 1; }
+  .kpi-red  { background: #FEF2F2; } .kpi-red  .value { color: #A32D2D; }
+  .kpi-green{ background: #E1F5EE; } .kpi-green .value { color: #085041; }
+  .kpi-grey { background: #F5F5F5; } .kpi-grey  .value { color: #085041; }
+
+  .snap-cell { background: #F5F5F5; padding: 6px 10px; border-radius: 4px; }
+  .snap-cell .sl { font-size: 7.5px; color: #595959; margin-bottom: 2px; }
+  .snap-cell .sv { font-size: 12px; font-weight: 700; }
+
+  .assume-row { display:flex; justify-content:space-between; padding: 4px 8px; border-bottom: 0.5px solid #eee; }
+  .assume-row:nth-child(even) { background: #F9F9F9; }
+  .assume-row .al { color: #595959; }
+  .assume-row .av { font-weight: 600; }
+
+  .col2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px; }
+
+  .vs-col { border-radius: 6px; overflow: hidden; }
+  .vs-head { padding: 8px 10px; }
+  .vs-head-self { background: #FEF2F2; border-top: 2.5px solid #A32D2D; }
+  .vs-head-pm   { background: #E1F5EE; border-top: 2.5px solid #3DCD58; }
+  .vs-head .badge { font-size: 7.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .07em; margin-bottom:3px; }
+  .vs-head-self .badge { color:#A32D2D; }
+  .vs-head-pm   .badge { color:#085041; }
+  .vs-head .big { font-size: 20px; font-weight: 700; }
+  .vs-head-self .big { color:#A32D2D; }
+  .vs-head-pm   .big { color:#085041; }
+  .vs-head .sub { font-size: 8px; color: #595959; }
+
+  .vs-row { display:flex; justify-content:space-between; padding:4px 10px; font-size:9.5px; border-bottom:0.5px solid #eee; }
+  .vs-row:nth-child(even) { background:#F9F9F9; }
+  .vs-row.total { font-weight:700; background:#E8E8E8; }
+  .vs-row .rv { font-weight:700; }
+  .rv-red { color:#A32D2D; }
+  .rv-green { color:#085041; }
+
+  .savings-box { background:#085041; color:#fff; border-radius:6px; padding:12px; text-align:center; margin-top:6px; }
+  .savings-box .sl { font-size:8px; font-weight:700; text-transform:uppercase; letter-spacing:.07em; color:#9FE1CB; margin-bottom:4px; }
+  .savings-box .sv { font-size:26px; font-weight:700; line-height:1; margin-bottom:4px; }
+  .savings-box .ss { font-size:9px; color:#9FE1CB; }
+
+  .quote-strip { background:#E1F5EE; border-left:4px solid #3DCD58; padding:8px 12px; border-radius:4px; margin-bottom:10px; }
+  .quote-strip .ql { font-size:8px; color:#085041; font-weight:700; text-transform:uppercase; margin-bottom:5px; }
+
+  .chart-bar-wrap { margin: 8px 0; }
+  .chart-bar-row { margin-bottom:8px; }
+  .chart-bar-row .yr-label { font-size:9px; color:#595959; margin-bottom:3px; }
+  .bar-track { height:18px; background:#F0F0F0; border-radius:3px; position:relative; overflow:hidden; margin-bottom:2px; display:flex; align-items:center; }
+  .bar-fill { height:100%; border-radius:3px; display:flex; align-items:center; padding:0 6px; font-size:8.5px; font-weight:700; color:#fff; white-space:nowrap; min-width:2px; }
+  .bar-self { background:#e57373; }
+  .bar-pm   { background:#3DCD58; }
+
+  .term-cells { display:grid; grid-template-columns:1fr 1fr 1fr; gap:6px; margin-top:8px; }
+  .term-cell { padding:7px 10px; border-radius:4px; }
+  .term-cell .tl { font-size:8px; margin-bottom:2px; }
+  .term-cell .tv { font-size:14px; font-weight:700; }
+
+  .footer { margin-top:16px; padding-top:8px; border-top:1px solid #ddd; font-size:7.5px; color:#888; display:flex; justify-content:space-between; }
+
+  .print-btn { display:block; margin:16px auto; padding:10px 32px; background:#085041; color:#fff; border:none; border-radius:6px; font-size:13px; font-weight:600; cursor:pointer; }
+  .print-btn:hover { background:#1D9E75; }
+  @media print { .print-btn { display:none; } }
+</style>
+</head>
+<body>
+
+<button class="print-btn" onclick="window.print()">⬇ Save / Print as PDF</button>
+
+<div class="header">
+  <h1>Managed Power — ROI Analysis</h1>
+  <p>${customer} &nbsp;·&nbsp; Prepared by Schneider Electric &nbsp;·&nbsp; ${today}</p>
+  <span class="se">Schneider Electric</span>
+</div>
+
+<!-- Fleet snapshot -->
+<div class="section-label">Fleet snapshot</div>
+<div class="grid-4" style="margin-bottom:12px;">
+  <div class="snap-cell"><div class="sl">Customer</div><div class="sv">${customer}</div></div>
+  <div class="snap-cell"><div class="sl">Sites</div><div class="sv">${sites}</div></div>
+  <div class="snap-cell"><div class="sl">Total UPS devices</div><div class="sv">${totalUPS}</div></div>
+  <div class="snap-cell"><div class="sl">Avg UPS size</div><div class="sv">${upsLabel}</div></div>
+</div>
+
+<!-- Assumptions -->
+<div class="section-label">Self-managed assumptions</div>
+<div class="col2" style="margin-bottom:12px;">
+  <div>
+    ${[['Staff managing fleet', staffDisp + ' people'],['Time allocated', pctDisp],['Annual cost per person', costDisp],['Tech & travel / incident', truckDisp]].map(([l,v])=>`<div class="assume-row"><span class="al">${l}</span><span class="av">${v}</span></div>`).join('')}
+  </div>
+  <div>
+    ${[['% failures causing downtime', dtPctDisp],['Avg downtime duration', dtMinDisp + ' min'],['Downtime cost / minute', dtCostDisp]].map(([l,v])=>`<div class="assume-row"><span class="al">${l}</span><span class="av">${v}</span></div>`).join('')}
+  </div>
+</div>
+
+${hasQuote ? `
+<!-- Partner quote -->
+<div class="quote-strip">
+  <div class="ql">Partner quote</div>
+  <div class="grid-4" style="margin:0;">
+    <div><div class="sl">Term</div><div style="font-weight:700;">${quoteTerm} year${quoteTerm>1?'s':''}</div></div>
+    <div><div class="sl">Total contract value</div><div style="font-weight:700;">$${quoteTCV.toLocaleString()}</div></div>
+    <div><div class="sl">Annual cost</div><div style="font-weight:700;">$${Math.round(annualPM).toLocaleString()}</div></div>
+    <div><div class="sl">Cost per UPS / mo</div><div style="font-weight:700;">${perUPS}</div></div>
+  </div>
+</div>` : ''}
+
+<!-- KPI strip -->
+<div class="section-label">Results summary</div>
+<div class="grid-5" style="margin-bottom:12px;">
+  <div class="kpi kpi-red"><div class="label">Self-managed / yr</div><div class="value">${selfYr}</div></div>
+  <div class="kpi kpi-green"><div class="label">Partner-Managed / yr</div><div class="value">${pmYr}</div></div>
+  <div class="kpi kpi-green"><div class="label">Annual savings</div><div class="value">${saveYr}</div></div>
+  <div class="kpi kpi-green"><div class="label">Savings %</div><div class="value">${savePct}</div></div>
+  <div class="kpi kpi-green"><div class="label">Cost per UPS / mo</div><div class="value">${perUPS}</div></div>
+</div>
+
+<!-- Side by side -->
+<div class="section-label">Self-managed vs. Partner-Managed</div>
+<div class="col2">
+  <div class="vs-col">
+    <div class="vs-head vs-head-self">
+      <div class="badge">Self-Managed</div>
+      <div class="big">${selfYr}</div>
+      <div class="sub">estimated annual cost</div>
+    </div>
+    <div class="vs-row"><span class="al">Staff time & allocation</span><span class="rv rv-red">${vsStaff}</span></div>
+    <div class="vs-row"><span class="al">Truck rolls & technician cost</span><span class="rv rv-red">${vsTruck}</span></div>
+    <div class="vs-row"><span class="al">Downtime losses</span><span class="rv rv-red">${vsDt}</span></div>
+    <div class="vs-row total"><span>Total annual cost</span><span class="rv rv-red">${selfTotal}</span></div>
+  </div>
+  <div class="vs-col">
+    <div class="vs-head vs-head-pm">
+      <div class="badge">Partner-Managed</div>
+      <div class="big">${hasQuote ? pmYr : '—'}</div>
+      <div class="sub">${hasQuote ? 'annual cost from partner quote' : 'enter a quote to see results'}</div>
+    </div>
+    ${['24/7 monitoring & remote resolution','Next-business-day dispatch','Predictive battery & UPS replacement','Health assessment reports','Proactive lifecycle management','Security & vulnerability reports','Single point of accountability','Budgeting clarity'].map((s,i)=>`<div class="vs-row"><span class="al">${s}</span><span class="rv rv-green">Included</span></div>`).join('')}
+    <div class="vs-row total"><span>Total annual cost</span><span class="rv rv-green">${hasQuote ? pmTotal : '—'}</span></div>
+  </div>
+</div>
+
+${hasQuote ? `
+<div class="savings-box">
+  <div class="sl">You save</div>
+  <div class="sv">${saveBig}</div>
+  <div class="ss">per year &nbsp;·&nbsp; ${perUPS} per UPS / month</div>
+</div>` : ''}
+
+<!-- Chart -->
+${cd ? `
+<div class="section-label" style="margin-top:12px;">Total cost — ${quoteTerm}-year contract term</div>
+<div class="chart-bar-wrap">
+${Array.from({length:Math.min(quoteTerm,6)},(_,i)=>{
+  const self = cd.selfAvg || 0;
+  const pm   = cd.mdAvg   || 0;
+  const max  = Math.max(self, pm, 1);
+  const sw   = Math.round((self/max)*100);
+  const mw   = hasQuote ? Math.round((pm/max)*100) : 0;
+  const fmtK2 = n => n >= 1e6 ? '$'+(n/1e6).toFixed(1)+'M' : '$'+Math.round(n/1000)+'K';
+  return `<div class="chart-bar-row">
+    <div class="yr-label">Year ${i+1}</div>
+    <div class="bar-track"><div class="bar-fill bar-self" style="width:${sw}%">${fmtK2(self)}</div></div>
+    ${hasQuote ? `<div class="bar-track"><div class="bar-fill bar-pm" style="width:${mw}%">${fmtK2(pm)}</div></div>` : ''}
+  </div>`;
+}).join('')}
+</div>
+<div class="term-cells">
+  <div class="term-cell" style="background:#FEF2F2;"><div class="tl" style="color:#A32D2D;">Self-managed total</div><div class="tv" style="color:#A32D2D;">${chartSelfTotal}</div></div>
+  ${hasQuote ? `
+  <div class="term-cell" style="background:#E1F5EE;"><div class="tl" style="color:#085041;">Partner-Managed total</div><div class="tv" style="color:#085041;">${chartPMTotal}</div></div>
+  <div class="term-cell" style="background:#D4F7EB;"><div class="tl" style="color:#085041;">Total savings</div><div class="tv" style="color:#085041;">${chartSavings}</div></div>
+  ` : ''}
+</div>` : ''}
+
+<div class="footer">
+  <span>Self-managed model based on Schneider Electric edge UPS cost-to-serve analysis. Partner-Managed figures from partner quote. Savings reflect customer-provided assumptions.</span>
+  <span style="font-weight:700;color:#3DCD58;white-space:nowrap;margin-left:12px;">Schneider Electric</span>
+</div>
+
+<button class="print-btn" onclick="window.print()">⬇ Save / Print as PDF</button>
+</body>
+</html>`;
+
+  w.document.write(html);
+  w.document.close();
+  setTimeout(() => w.print(), 800);
+}
+</script>
+</body>
+</html>
